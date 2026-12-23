@@ -140,7 +140,7 @@ function Sidebar() {
           <span className="text-[15px] font-semibold tracking-tight text-white">
             Assistant Layer
           </span>
-          <span className="ml-1 text-[10px] font-medium text-white/50 border border-white/10 rounded-full px-1.5 py-[1px]">
+          <span className="ml-1 text-[10px] font-medium text-white/50 border border-white/10 rounded-full px-1.5 py-px">
             v2.0
           </span>
         </div>
