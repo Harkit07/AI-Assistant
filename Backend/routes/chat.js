@@ -1,7 +1,9 @@
 import express from "express";
 import Thread from "../models/Thread.js";
-import getOpenAIAPIResponse from "../utils/openai.js";
 import { authUser } from "../middleware.js";
+import { streamChat, LLMError } from "../utils/llm.js";
+import { chatLimiter, dailyBudget, addUsage } from "../utils/limits.js";
+import { SYSTEM_PROMPT } from "../prompts/system.js";
 
 const router = express.Router();
 
@@ -55,12 +57,16 @@ router.delete("/thread/:threadId", authUser, async (req, res) => {
   }
 });
 
-router.post("/chat", authUser, async (req, res) => {
+router.post("/chat", authUser, chatLimiter, dailyBudget, async (req, res) => {
   const { threadId, message } = req.body;
 
   if (!threadId || !message) {
     return res.status(400).json({ error: "missing required fields" });
   }
+
+  const sendEvent = (event) => {
+    res.write(`data: ${JSON.stringify(event)}\n\n`);
+  };
 
   try {
     let thread = await Thread.findOne({ threadId, userId: req.user._id });
@@ -76,6 +82,10 @@ router.post("/chat", authUser, async (req, res) => {
       thread.messages.push({ role: "user", content: message });
     }
 
+    // Save first, so the question is kept even if the AI call fails
+    thread.updatedAt = new Date();
+    await thread.save();
+
     const history = thread.messages
       .slice(-10)
       .map((m) => ({ role: m.role, content: m.content }));
@@ -88,34 +98,37 @@ router.post("/chat", authUser, async (req, res) => {
     });
     res.flushHeaders();
 
-    const sendEvent = (event) => {
-      res.write(`data: ${JSON.stringify(event)}\n\n`);
-    };
+    // Stop the AI call if the browser disconnects or it takes too long
+    const client = new AbortController();
+    res.on("close", () => client.abort());
 
-    const assistantReply = await getOpenAIAPIResponse(history, (token) => {
-      sendEvent({ token });
+    const { content, usage } = await streamChat({
+      messages: [{ role: "system", content: SYSTEM_PROMPT }, ...history],
+      signal: AbortSignal.any([client.signal, AbortSignal.timeout(90_000)]),
+      onToken: (token) => sendEvent({ token }),
     });
 
-    if (!assistantReply) {
-      sendEvent({ error: "Empty reply from AI" });
+    await addUsage(req.user._id, usage?.total_tokens ?? 0).catch(console.error);
+
+    if (!content) {
+      sendEvent({ error: "Empty reply from AI", code: "EMPTY_RESPONSE" });
       return res.end();
     }
 
-    thread.messages.push({ role: "assistant", content: assistantReply });
+    thread.messages.push({ role: "assistant", content });
     thread.updatedAt = new Date();
-
     await thread.save();
+
     sendEvent({ done: true });
     return res.end();
   } catch (err) {
+    if (res.destroyed) return; // the user left
     console.error("Chat completion failed:", err);
     if (res.headersSent) {
-      res.write(
-        `data: ${JSON.stringify({
-          error: err.message || "Chat completion failed",
-          code: err.code || "PROVIDER_ERROR",
-        })}\n\n`,
-      );
+      sendEvent({
+        error: err instanceof LLMError ? err.message : "Chat completion failed",
+        code: err instanceof LLMError ? err.code : "PROVIDER_ERROR",
+      });
       return res.end();
     }
     return res.status(500).json({ error: "something went wrong" });

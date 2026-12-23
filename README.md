@@ -16,6 +16,7 @@ OpenAI-compatible NVIDIA inference API.
 - Google OAuth sign-in
 - Protected user profile and chat routes
 - MongoDB-backed chat threads and message history
+- Searchable chat history by thread title and message content
 - Conversation context for AI replies
 - Streaming AI responses using Server-Sent Events (SSE)
 - Markdown and syntax-highlighted responses
@@ -44,6 +45,7 @@ OpenAI-compatible NVIDIA inference API.
 - JWT authentication
 - bcrypt password hashing
 - `google-auth-library`
+- `express-rate-limit`
 - NVIDIA OpenAI-compatible inference API
 - serverless-http for Netlify
 
@@ -66,10 +68,14 @@ AI-Assistant/
 │   ├── routes/
 │   │   ├── chat.js
 │   │   └── user.js
+│   ├── prompts/
+│   │   └── system.js
 │   ├── services/
 │   │   ├── user.js
 │   │   └── validationResult.js
 │   ├── utils/
+│   │   ├── llm.js
+│   │   ├── limits.js
 │   │   ├── openai.js
 │   │   └── openai.test.js
 │   ├── middleware.js
@@ -144,6 +150,14 @@ The backend sends chat completions to NVIDIA's OpenAI-compatible endpoint
 using `nvidia/nemotron-3.5-super-vl-120b-a12b`. Requests stream responses and
 use `temperature: 0.6`, `top_p: 0.7`, `max_tokens: 800`, and
 `reasoning_effort: "low"`.
+
+The backend also provides shared LLM streaming and usage-limit helpers:
+
+- `Backend/utils/llm.js` sends streaming NVIDIA chat-completion requests and
+  converts provider or stream failures into safe application errors.
+- `Backend/utils/limits.js` applies a per-user chat limit of 15 requests per
+  minute and a daily usage budget of 50,000 tokens.
+- `Backend/prompts/system.js` defines the `v2` English-first system prompt.
 
 ### Frontend
 

@@ -38,6 +38,7 @@ function Sidebar() {
         const filteredData = response.data.map((thread) => ({
           threadId: thread.threadId,
           title: thread.title,
+          messages: thread.messages,
         }));
         setAllThreads(filteredData);
       }
@@ -107,8 +108,11 @@ function Sidebar() {
   };
 
   const q = (searchQuery || "").trim().toLowerCase();
-  const visibleThreads = allThreads.filter((t) =>
-    (t.title || "").toLowerCase().includes(q),
+  const visibleThreads = allThreads.filter((thread) =>
+    [thread.title, ...(thread.messages || []).map((message) => message.content)]
+      .join(" ")
+      .toLowerCase()
+      .includes(q),
   );
 
   return (
@@ -210,7 +214,7 @@ function Sidebar() {
                 <RobotLogo size={22} />
               </span>
               <span className="text-[13px] text-white/85 truncate">
-                User Account
+                {token ? "User Account" : "Guest"}
               </span>
             </div>
             <button

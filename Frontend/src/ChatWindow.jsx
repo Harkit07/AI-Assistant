@@ -7,6 +7,7 @@ import Login from "./Login.jsx";
 import RobotLogo from "./RobotLogo.jsx";
 import axios from "axios";
 import { toast } from "react-toastify";
+import { v1 as uuidv1 } from "uuid";
 
 function ChatWindow() {
   const { token, setToken } = useAuth();
@@ -14,6 +15,8 @@ function ChatWindow() {
     prompt,
     setPrompt,
     currThreadId,
+    setCurrThreadId,
+    setAllThreads,
     setPrevChats,
     setNewChat,
     newChat,
@@ -178,7 +181,29 @@ function ChatWindow() {
         { message: userPrompt, threadId: currThreadId },
         { headers: { Authorization: `Bearer ${currentToken}` } },
       );
-      if (response.data?.reply && !response.data.streamed) {
+      if (response.data?.streamed) {
+        setAllThreads((threads) => {
+          const current = threads.find(
+            (thread) => thread.threadId === currThreadId,
+          );
+          const updatedThread = {
+            threadId: currThreadId,
+            title:
+              current?.title ||
+              userPrompt.trim().slice(0, 60) ||
+              "New Chat",
+            messages: [
+              ...(current?.messages || []),
+              { role: "user", content: userPrompt },
+              { role: "assistant", content: response.data.reply },
+            ],
+          };
+          return [
+            updatedThread,
+            ...threads.filter((thread) => thread.threadId !== currThreadId),
+          ];
+        });
+      } else if (response.data?.reply) {
         setPrevChats((prev) => [
           ...prev,
           { role: "assistant", content: response.data.reply },
@@ -234,6 +259,12 @@ function ChatWindow() {
       if (response.status === 200) {
         localStorage.removeItem("token");
         setToken(null);
+        setPrevChats([]);
+        setAllThreads([]);
+        setPrompt("");
+        setSearchQuery("");
+        setNewChat(true);
+        setCurrThreadId(uuidv1());
         setIsOpen(false);
         toast.success("Logout successful!");
       }
@@ -278,15 +309,6 @@ function ChatWindow() {
               className="w-full bg-transparent border-none outline-none text-xs text-white placeholder-white/30 p-0"
             />
           </div>
-
-          <button
-            type="button"
-            onClick={() => toast.info("Sharing is coming soon")}
-            aria-label="Share chat"
-            className="hidden sm:flex h-9 w-9 items-center justify-center rounded-lg text-white/40 hover:text-white/80 hover:bg-white/5 transition-colors cursor-pointer"
-          >
-            <i className="fa-solid fa-share-nodes text-sm" />
-          </button>
 
           <div className="relative">
             <button
