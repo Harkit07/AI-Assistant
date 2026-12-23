@@ -1,5 +1,6 @@
 import express from "express";
 import { body } from "express-validator";
+import { rateLimit } from "express-rate-limit";
 import { OAuth2Client } from "google-auth-library";
 import { authUser } from "../middleware.js";
 import validate from "../services/validationResult.js";
@@ -9,6 +10,14 @@ import BlacklistToken from "../models/blacklistToken.js";
 
 const router = express.Router();
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+
+// 10 failed attempts per IP in 15 minutes
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  message: { message: "Too many attempts, please try again later." },
+});
 
 const sanitizeUser = (user) => {
   const safe =
@@ -44,6 +53,16 @@ const getGooglePayload = async ({ credential, accessToken }) => {
   }
 
   if (accessToken) {
+    if (!process.env.GOOGLE_CLIENT_ID) {
+      throw new Error("GOOGLE_CLIENT_ID is not configured");
+    }
+
+    // Reject tokens that Google issued to any other app
+    const info = await googleClient.getTokenInfo(accessToken);
+    if (info.aud !== process.env.GOOGLE_CLIENT_ID) {
+      throw new Error("Google token was not issued for this app");
+    }
+
     const response = await fetch(
       "https://www.googleapis.com/oauth2/v3/userinfo",
       {
@@ -70,6 +89,7 @@ const getGooglePayload = async ({ credential, accessToken }) => {
 
 router.post(
   "/signup",
+  authLimiter,
   [
     body("email").isEmail().withMessage("Invalid Email"),
     body("name").isLength({ min: 3 }).withMessage("Name contain 3 characters"),
@@ -108,6 +128,7 @@ router.post(
 
 router.post(
   "/login",
+  authLimiter,
   [
     body("email").isEmail().withMessage("Invalid Email"),
     body("password")
@@ -140,7 +161,7 @@ router.post(
   },
 );
 
-router.post("/google", async (req, res) => {
+router.post("/google", authLimiter, async (req, res) => {
   const { credential, accessToken } = req.body || {};
 
   if (!credential && !accessToken) {

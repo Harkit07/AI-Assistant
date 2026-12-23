@@ -1,6 +1,7 @@
 import express from "express";
 import "dotenv/config";
 import cors from "cors";
+import helmet from "helmet";
 import mongoose from "mongoose";
 import cookieParser from "cookie-parser";
 import chatRoutes from "./routes/chat.js";
@@ -23,6 +24,9 @@ const allowedOrigins = new Set(
   ].filter(Boolean),
 );
 
+// One proxy sits in front in production, so req.ip is the real visitor
+app.set("trust proxy", 1);
+app.use(helmet());
 app.use(express.json());
 
 app.use(
