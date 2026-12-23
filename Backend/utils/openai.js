@@ -1,6 +1,10 @@
-﻿import "dotenv/config";
+import "dotenv/config";
 
 const getOpenAIAPIResponse = async (messages, onToken) => {
+  const apiKey =
+    process.env.OPENAI_API_KEY?.trim() ||
+    process.env.NVIDIA_API_KEY?.trim();
+
   const requestMessages = [
     {
       role: "system",
@@ -15,15 +19,13 @@ const getOpenAIAPIResponse = async (messages, onToken) => {
     headers: {
       Accept: "text/event-stream",
       "Content-Type": "application/json",
-      Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+      Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      model: "openai/gpt-oss-20b",
+      model: "nvidia/nemotron-3.5-super-vl-120b-a12b",
       messages: requestMessages,
       temperature: 0.6,
       top_p: 0.7,
-      frequency_penalty: 0,
-      presence_penalty: 0,
       max_tokens: 800,
       reasoning_effort: "low",
       stream: true,
@@ -31,8 +33,10 @@ const getOpenAIAPIResponse = async (messages, onToken) => {
   };
 
   try {
-    if (!process.env.OPENAI_API_KEY?.trim()) {
-      throw new Error("OPENAI_API_KEY is not configured");
+    if (!apiKey) {
+      throw new Error(
+        "OPENAI_API_KEY or NVIDIA_API_KEY is not configured",
+      );
     }
 
     const response = await fetch(

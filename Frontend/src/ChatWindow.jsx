@@ -4,13 +4,22 @@ import { useAuth } from "./AuthContext";
 import { useChat } from "./ChatContext";
 import { useState, useEffect, useRef, memo } from "react";
 import Login from "./Login.jsx";
+import RobotLogo from "./RobotLogo.jsx";
 import axios from "axios";
 import { toast } from "react-toastify";
 
 function ChatWindow() {
   const { token, setToken } = useAuth();
-  const { prompt, setPrompt, currThreadId, setPrevChats, setNewChat, newChat } =
-    useChat();
+  const {
+    prompt,
+    setPrompt,
+    currThreadId,
+    setPrevChats,
+    setNewChat,
+    newChat,
+    searchQuery,
+    setSearchQuery,
+  } = useChat();
   const [loading, setLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
@@ -20,7 +29,6 @@ function ChatWindow() {
   useEffect(() => {
     const fetchThreadHistory = async () => {
       if (!currThreadId || !token) return;
-      // Don't fetch if it's a new chat or we're in the middle of sending a message
       if (newChat || isSendingRef.current) return;
 
       try {
@@ -34,13 +42,9 @@ function ChatWindow() {
         }
       } catch (err) {
         if (err.response?.status === 404) {
-          // Thread doesn't exist yet – that's fine, treat as new chat
           setPrevChats([]);
           setNewChat(true);
-          // Don't log as error to avoid console noise
-          console.info(
-            `Thread ${currThreadId} not found, treating as new chat.`,
-          );
+          console.info(`Thread ${currThreadId} not found, treating as new chat.`);
         } else if (err.response?.status === 401) {
           localStorage.removeItem("token");
           setToken(null);
@@ -158,9 +162,8 @@ function ChatWindow() {
 
     setLoading(true);
     isSendingRef.current = true;
-    setNewChat(false); // first message -> this thread now has history
+    setNewChat(false);
 
-    // Add user message immediately
     setPrevChats((prev) => [
       ...prev,
       { role: "user", content: prompt },
@@ -186,7 +189,11 @@ function ChatWindow() {
     } catch (err) {
       setPrevChats((prev) => {
         const lastChat = prev[prev.length - 1];
-        if (lastChat?.role !== "assistant" || !lastChat.streaming || lastChat.content) {
+        if (
+          lastChat?.role !== "assistant" ||
+          !lastChat.streaming ||
+          lastChat.content
+        ) {
           return prev;
         }
         return prev.slice(0, -1);
@@ -212,7 +219,6 @@ function ChatWindow() {
       }
     } finally {
       setLoading(false);
-      // Delay resetting the sending flag to avoid immediate fetch
       setTimeout(() => {
         isSendingRef.current = false;
       }, 500);
@@ -228,6 +234,7 @@ function ChatWindow() {
       if (response.status === 200) {
         localStorage.removeItem("token");
         setToken(null);
+        setIsOpen(false);
         toast.success("Logout successful!");
       }
     } catch (err) {
@@ -244,79 +251,149 @@ function ChatWindow() {
   }, [isOpen]);
 
   return (
-    <div className="chatwindow-root flex flex-col items-center h-screen min-h-0 flex-1 w-full bg-[#212121] text-white relative">
-      <div className="w-full flex justify-between items-center px-4 py-3 border-b border-white/5 bg-[#212121] relative z-40">
-        <div className="text-sm font-medium text-white/40 font-sans tracking-wide ml-12 sm:ml-0">
-          Model v2.0
-        </div>
-        <div className="relative">
-          <div
-            className="flex items-center justify-center h-8 w-8 rounded-full cursor-pointer overflow-hidden border border-white/10"
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsOpen((prev) => !prev);
-            }}
-            role="button"
-            tabIndex={0}
-            aria-label="Toggle user menu"
+    <div className="chatwindow-root flex flex-col h-screen min-h-0 flex-1 min-w-0 bg-[#070a0f] text-white relative">
+      <header className="h-14 shrink-0 flex items-center justify-between gap-3 px-4 md:px-6 border-b border-white/10 bg-[#080c12] relative z-40">
+        <div className="flex items-center gap-3 min-w-0 pl-11 sm:pl-0">
+          <button
+            type="button"
+            className="flex items-center gap-2 h-9 px-3 rounded-lg border border-white/10 bg-[#0d1219] hover:border-white/20 text-[13px] text-white/90 transition-colors cursor-pointer"
           >
-            <img
-              src="https://api.dicebear.com/7.x/bottts/svg?seed=user"
-              alt="Profile"
-              className="w-full h-full object-cover"
+            <i className="fa-solid fa-cube text-sky-400 text-[11px]" />
+            <span className="font-medium whitespace-nowrap">Model v2.0</span>
+            <i className="fa-solid fa-chevron-down text-[9px] text-white/40" />
+          </button>
+          <span className="hidden lg:block text-xs text-white/30 truncate">
+            Capabilities: Web, Code, Vision
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2 sm:gap-3">
+          <div className="hidden sm:flex items-center gap-2 h-9 w-40 lg:w-48 rounded-lg border border-white/10 bg-[#0b1017] px-3 focus-within:border-sky-400/40 transition-colors">
+            <i className="fa-solid fa-magnifying-glass text-[11px] text-white/30" />
+            <input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search chat"
+              aria-label="Search chat threads"
+              className="w-full bg-transparent border-none outline-none text-xs text-white placeholder-white/30 p-0"
             />
           </div>
-          {isOpen && (
-            <div className="absolute right-0 mt-2 w-40 rounded-xl shadow-2xl p-1.5 border border-white/5 bg-[#171717]">
-              {token ? (
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="w-full text-left px-3 py-2 text-xs font-normal text-white/70 hover:bg-white/5 hover:text-white rounded-lg transition-colors cursor-pointer"
-                >
-                  Log out
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setShowLogin(true)}
-                  className="w-full text-left px-3 py-2 text-xs font-normal text-white/70 hover:bg-white/5 hover:text-white rounded-lg transition-colors cursor-pointer"
-                >
-                  Log in
-                </button>
-              )}
-            </div>
-          )}
+
+          <button
+            type="button"
+            onClick={() => toast.info("Sharing is coming soon")}
+            aria-label="Share chat"
+            className="hidden sm:flex h-9 w-9 items-center justify-center rounded-lg text-white/40 hover:text-white/80 hover:bg-white/5 transition-colors cursor-pointer"
+          >
+            <i className="fa-solid fa-share-nodes text-sm" />
+          </button>
+
+          <div className="relative">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsOpen((p) => !p);
+              }}
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-[#101b2b] overflow-hidden cursor-pointer"
+              aria-label="Toggle user menu"
+            >
+              <RobotLogo size={22} />
+            </button>
+            {isOpen && (
+              <div className="absolute right-0 top-full mt-2 w-40 rounded-xl border border-white/10 bg-[#0e141d] shadow-2xl p-1.5 z-50">
+                {token ? (
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="w-full text-left px-3 py-2 text-xs text-white/70 hover:bg-white/5 hover:text-white rounded-lg transition-colors cursor-pointer"
+                  >
+                    Log out
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsOpen(false);
+                      setShowLogin(true);
+                    }}
+                    className="w-full text-left px-3 py-2 text-xs text-white/70 hover:bg-white/5 hover:text-white rounded-lg transition-colors cursor-pointer"
+                  >
+                    Log in
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      </header>
 
       <Chat />
 
-      <div className="w-full flex flex-col justify-center items-center pt-3 pb-2 px-3 md:px-6 shrink-0">
-        <div className="w-full max-w-[95%] md:max-w-2xl lg:max-w-175 relative flex justify-between items-center">
-          <input
-            placeholder="Ask anything"
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && !loading && getReply()}
-            disabled={loading}
-            className="w-full"
-            aria-label="Chat prompt input"
-          />
-          <button
-            type="button"
-            id="submit"
-            onClick={getReply}
-            aria-label="Send prompt"
-            disabled={loading}
-            className="cursor-pointer h-9 w-9 text-xl absolute right-3 flex items-center justify-center bg-transparent border-none text-[#b4b4b4] hover:text-white transition-colors"
-          >
-            <i className="fa-solid fa-paper-plane" />
-          </button>
+      <div className="shrink-0 w-full px-3 md:px-6 pb-3 pt-1">
+        <div className="w-full max-w-3xl mx-auto">
+          <div className="relative flex items-center gap-1 rounded-xl border border-white/10 bg-[#0d131c] pl-4 pr-2 py-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.35)] focus-within:border-sky-400/40 transition-colors">
+            <input
+              placeholder="Ask Assistant Layer anything..."
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !loading) {
+                  e.preventDefault();
+                  getReply();
+                }
+              }}
+              disabled={loading}
+              className="flex-1 min-w-0 bg-transparent border-none outline-none text-sm text-white placeholder-white/30 py-2"
+              aria-label="Chat prompt input"
+            />
+            <button
+              type="button"
+              onClick={() => toast.info("File uploads are coming soon")}
+              aria-label="Attach file"
+              className="h-9 w-9 shrink-0 rounded-lg text-white/35 hover:text-white/70 hover:bg-white/5 flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <i className="fa-solid fa-paperclip text-sm" />
+            </button>
+            <button
+              type="button"
+              onClick={() => toast.info("Voice input is coming soon")}
+              aria-label="Voice input"
+              className="h-9 w-9 shrink-0 rounded-lg text-white/35 hover:text-white/70 hover:bg-white/5 flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <i className="fa-solid fa-microphone text-sm" />
+            </button>
+            <button
+              type="button"
+              onClick={getReply}
+              disabled={loading}
+              aria-label="Send prompt"
+              className="h-9 w-9 shrink-0 rounded-lg bg-linear-to-br from-sky-400 to-blue-600 text-white flex items-center justify-center hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
+            >
+              {loading ? (
+                <i className="fa-solid fa-spinner fa-spin text-sm" />
+              ) : (
+                <i className="fa-solid fa-paper-plane text-sm" />
+              )}
+            </button>
+          </div>
+          <p className="text-[11px] text-center text-white/25 mt-2 select-none">
+            AI can make mistakes. Consider checking important information.
+          </p>
         </div>
-        <p className="text-[10px] md:text-xs py-2 px-4 text-center text-white/20 font-light select-none tracking-wide">
-          AI can make mistakes. Consider checking important information.
-        </p>
+      </div>
+
+      {/* Decorative sparkle */}
+      <div className="pointer-events-none absolute right-5 bottom-24 hidden md:block opacity-20">
+        <svg
+          width="40"
+          height="40"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          className="text-white/60"
+        >
+          <path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2L12 2z" />
+        </svg>
       </div>
 
       <Login visible={showLogin} setVisible={setShowLogin} />

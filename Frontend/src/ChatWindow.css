@@ -1,26 +1,7 @@
-input {
-  border: none;
-  background-color: rgba(255, 255, 255, 0.05);
-  padding: 20px;
-  font-size: 0.8rem;
-  border-radius: 14px;
-  box-shadow:
-    rgba(0, 0, 0, 0.05) 0 54px 55px,
-    rgba(0, 0, 0, 0.05) 0 -12px 30px,
-    rgba(0, 0, 0, 0.05) 0 4px 6px,
-    rgba(0, 0, 0, 0.05) 0 12px 3px,
-    rgba(0, 0, 0, 0.05) 0 -3px 5px;
-}
-
-input:focus {
-  outline: none;
-}
-
-#submit i:hover {
-  color: #fff;
-}
-
 .dropDownItem:hover {
-  background-color: rgba(180, 180, 180, 0.1);
-  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.chatwindow-root input::placeholder {
+  color: rgba(255, 255, 255, 0.3);
 }

@@ -10,6 +10,7 @@ export function ChatProvider({ children }) {
   const [prevChats, setPrevChats] = useState([]);
   const [newChat, setNewChat] = useState(true);
   const [allThreads, setAllThreads] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
 
   return (
     <ChatContext.Provider
@@ -26,6 +27,8 @@ export function ChatProvider({ children }) {
         setNewChat,
         allThreads,
         setAllThreads,
+        searchQuery,
+        setSearchQuery,
       }}
     >
       {children}

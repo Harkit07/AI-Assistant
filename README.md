@@ -1,50 +1,28 @@
 <p align="center">
-  <img src="./Frontend/public/Img.png" alt="AI Assistant Logo" width="180" />
+  <img src="./Frontend/public/Img.png" alt="AI Assistant" width="180" />
 </p>
 
 # AI Assistant
 
-A full-stack AI chat application built with React, Express, MongoDB, and an AI inference API. Users can sign up, log in, create chat threads, and send prompts that are stored in MongoDB and answered by the backend using a model endpoint.
+A full-stack AI chat application built with React, Express, MongoDB, and an
+OpenAI-compatible NVIDIA inference API.
 
 - Live demo: https://ai-assistant-nsg8.onrender.com/
 - Repository: https://github.com/Harkit07/AI-Assistant
 
-## Overview
+## Features
 
-This project is split into two independent apps:
-
-- Frontend: React + Vite app for the chat UI
-- Backend: Express API for authentication, thread management, and AI chat completion handling
-
-## Current Status
-
-The backend AI integration has been updated to handle both streaming and non-streaming responses from the NVIDIA OpenAI-compatible endpoint and to validate the required API key before making requests.
-
-The AI utility test currently has stale request-body expectations and should
-not be considered passing until it is updated. The test expects
-`temperature: 1` and `max_tokens: 1500`, while the implementation sends
-`temperature: 0.6` and `max_tokens: 800`. The streaming and JSON fallback
-behavior is covered, but the stale assertions cause the streaming test to fail.
-
-```bash
-cd Backend
-node --test utils/openai.test.js
-```
-
-Production deployment still requires environment hardening, security review,
-and live deployment validation before being treated as fully production-ready.
-
-The app supports:
-
-- User signup and login with JWT authentication
-- Protected chat routes
-- Thread-based conversation history per user
-- Responsive sidebar + chat layout
-- Live-streamed AI replies with Markdown rendering
-- English replies by default; Hindi replies when explicitly requested
-- User-facing toast notifications for AI provider rate limits or empty replies
-- MongoDB persistence for user data and chat threads
-- Docker and Kubernetes deployment support
+- Local signup and login with JWT authentication
+- Google OAuth sign-in
+- Protected user profile and chat routes
+- MongoDB-backed chat threads and message history
+- Conversation context for AI replies
+- Streaming AI responses using Server-Sent Events (SSE)
+- Markdown and syntax-highlighted responses
+- English replies by default; Hindi when explicitly requested
+- Responsive desktop and mobile chat interface
+- Docker Compose and Kubernetes deployment support
+- CI/CD workflow for Docker Hub image publishing
 
 ## Tech Stack
 
@@ -53,40 +31,38 @@ The app supports:
 - React 19
 - Vite
 - Axios
-- react-markdown
+- `@react-oauth/google`
+- React Markdown
 - Tailwind CSS
-- react-toastify
+- React Toastify
 
 ### Backend
 
 - Node.js
-- Express 4 (`^4.21.2`)
-- MongoDB + Mongoose
+- Express 4
+- MongoDB and Mongoose
 - JWT authentication
 - bcrypt password hashing
-- OpenAI-compatible NVIDIA inference endpoint
-- serverless-http for Netlify compatibility
+- `google-auth-library`
+- NVIDIA OpenAI-compatible inference API
+- serverless-http for Netlify
 
-The backend intentionally uses Express 4. Its `app.options("*", ...)` route
-pattern is compatible with Express 4; do not upgrade to Express 5 without
-updating that route pattern and verifying the server startup.
+The backend intentionally uses Express 4. For that reason,
+`app.options("*", ...)` remains compatible with the current server setup.
 
 ## Repository Structure
 
 ```text
 AI-Assistant/
-├── .github/
-│   └── workflows/
-│       └── deploy.yml
+├── .github/workflows/deploy.yml
 ├── Backend/
-│   ├── .env.example
 │   ├── models/
 │   │   ├── Thread.js
 │   │   ├── blacklistToken.js
 │   │   └── user.js
 │   ├── netlify/
-│   │   └── functions/
-│   │       └── server.js
+│   │   ├── functions/server.js
+│   │   └── package.json
 │   ├── routes/
 │   │   ├── chat.js
 │   │   └── user.js
@@ -94,115 +70,130 @@ AI-Assistant/
 │   │   ├── user.js
 │   │   └── validationResult.js
 │   ├── utils/
-│   │   └── openai.js
+│   │   ├── openai.js
+│   │   └── openai.test.js
 │   ├── middleware.js
 │   ├── server.js
 │   ├── Dockerfile
 │   ├── netlify.toml
+│   ├── .env.example
 │   └── package.json
 ├── Frontend/
-│   ├── .env.example
 │   ├── public/
-│   │   ├── Img.png
-│   │   └── Logo.png
 │   ├── src/
-│   │   ├── App.jsx
-│   │   ├── AuthContext.jsx
-│   │   ├── Chat.jsx
-│   │   ├── ChatContext.jsx
-│   │   ├── ChatWindow.jsx
 │   │   ├── Login.jsx
-│   │   ├── Sidebar.jsx
-│   │   ├── UIContext.jsx
-│   │   ├── MyContext.jsx
+│   │   ├── RobotLogo.jsx
+│   │   ├── AuthContext.jsx
+│   │   ├── ChatContext.jsx
 │   │   └── main.jsx
-│   ├── index.html
+│   ├── .env.example
 │   ├── Dockerfile
-│   ├── package.json
-│   ├── vite.config.js
-│   └── eslint.config.js
+│   └── package.json
 ├── k8s/
 │   ├── backend-deployment.yaml
 │   ├── frontend-deployment.yaml
 │   ├── ingress.yaml
-│   └── secrets.yaml
+│   └── secrets.example.yaml
 ├── docker-compose.yml
-├── .gitignore
-├── README.md
-└── .github/
+└── README.md
 ```
-
-## Features
-
-- JWT-based user authentication and protected routes
-- Signup/login flow with validation
-- Chat history stored per user and per thread
-- Conversation thread creation, listing, and deletion
-- The last 20 messages in a thread are sent as context for each AI reply
-- AI reply generation through NVIDIA's OpenAI-compatible inference endpoint
-- AI response tokens are streamed from the backend to the frontend using Server-Sent Events (SSE)
-- Markdown output rendering and syntax highlighting in the frontend
-- Responses default to English; the assistant uses Hindi when the user explicitly requests it
-- Responsive layout for desktop and mobile screens
-- Dockerized local development and deployment setup
-- Kubernetes manifests for orchestration
 
 ## Prerequisites
 
-Before running the project locally, make sure you have:
-
-- Node.js 18+ recommended
+- Node.js 18 or newer
 - npm
-- MongoDB instance or MongoDB Atlas database
-- AI API key for the backend inference call
+- MongoDB or MongoDB Atlas
+- NVIDIA-compatible OpenAI API key
+- Google OAuth Web Client ID
 
-## Environment Variables
+## Environment Configuration
+
+Never commit real API keys, database credentials, JWT secrets, or OAuth
+secrets. `.env` and `k8s/secrets.yaml` are intentionally ignored by Git.
 
 ### Backend
 
-Copy `Backend/.env.example` to `Backend/.env` and update the values for your setup:
+Copy the example file:
+
+```bash
+cp Backend/.env.example Backend/.env
+```
 
 ```env
-MONGODB_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/ai-assistant
-JWT_SECRET=change-me-to-a-long-random-secret
-OPENAI_API_KEY=your-ai-api-key
+MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>/ai-assistant
+JWT_SECRET=<long-random-secret>
+OPENAI_API_KEY=<your-nvidia-api-key>
+# Or use NVIDIA_API_KEY instead of OPENAI_API_KEY
+GOOGLE_CLIENT_ID=<your-google-oauth-client-id>.apps.googleusercontent.com
 CLIENT_URL=http://localhost:5173
 NODE_ENV=development
 PORT=8080
 ```
 
-Notes:
+- `MONGODB_URI` is passed to Mongoose.
+- `JWT_SECRET` signs authentication tokens.
+- `OPENAI_API_KEY` authorizes AI inference requests. The backend also accepts
+  `NVIDIA_API_KEY` as an alternative when `OPENAI_API_KEY` is unset.
+- `GOOGLE_CLIENT_ID` verifies Google ID tokens and access-token sessions.
+- `CLIENT_URL` is a comma-separated CORS origin allowlist.
+- `PORT` defaults to `8080`.
 
-- The backend calls `mongoose.connect(process.env.MONGODB_URI)`, so `MONGODB_URI` is required.
-- `CLIENT_URL` is used in CORS allowlist.
-- `OPENAI_API_KEY` must contain a valid NVIDIA API key for the configured inference endpoint.
-- The backend AI helper includes a streaming SSE flow and a JSON fallback path for non-streaming provider responses.
+### AI inference
+
+The backend sends chat completions to NVIDIA's OpenAI-compatible endpoint
+using `nvidia/nemotron-3.5-super-vl-120b-a12b`. Requests stream responses and
+use `temperature: 0.6`, `top_p: 0.7`, `max_tokens: 800`, and
+`reasoning_effort: "low"`.
 
 ### Frontend
 
-Copy `Frontend/.env.example` to `Frontend/.env` before running the app:
+Copy the example file:
+
+```bash
+cp Frontend/.env.example Frontend/.env
+```
 
 ```env
 VITE_BASE_URL=http://localhost:8080
+VITE_GOOGLE_CLIENT_ID=<your-google-oauth-client-id>.apps.googleusercontent.com
 ```
 
-This value is used by the React app to call backend endpoints like `/user/login`, `/user/signup`, `/api/thread`, and `/api/chat`.
+`VITE_BASE_URL` is used for all backend API calls.
+`VITE_GOOGLE_CLIENT_ID` initializes Google Identity Services in the browser.
+
+## Google OAuth Setup
+
+1. Create an OAuth 2.0 Web Client in Google Cloud Console.
+2. Add the local development origin:
+   `http://localhost:5173`
+3. Add your deployed frontend origin, for example:
+   `https://your-domain.example`
+4. Use the same client ID in:
+   - `Backend/.env`
+   - `Frontend/.env`
+5. Add authorized redirect origins required by your deployment.
+
+The frontend sends a Google access token to `POST /user/google`. The backend
+verifies the token with Google, creates or links the user, and returns the
+application JWT.
 
 ## Running Locally
 
-### 1) Start the backend
+### Start MongoDB
+
+Use a local MongoDB instance or MongoDB Atlas.
+
+### Start the backend
 
 ```bash
 cd Backend
 npm install
-node server.js
+npm run dev
 ```
 
-The backend is served on:
+Backend: http://localhost:8080
 
-- http://localhost:8080
-
-### 2) Start the frontend
+### Start the frontend
 
 ```bash
 cd Frontend
@@ -210,95 +201,147 @@ npm install
 npm run dev
 ```
 
-The frontend is served on:
+Frontend: http://localhost:5173
 
-- http://localhost:5173
+## API Routes
 
-## API Endpoints
+### Authentication (`/user`)
 
-### Auth Routes (`/user`)
-
-| Method | Route | Auth | Description |
+| Method | Route | Authentication | Description |
 | --- | --- | --- | --- |
-| POST | `/user/signup` | ❌ | Register a new user |
-| POST | `/user/login` | ❌ | Log in and receive a JWT |
-| GET | `/user/profile` | ✅ | Fetch the authenticated user |
-| GET | `/user/logout` | ✅ | Log out and clear the token |
+| POST | `/user/signup` | No | Register a local user |
+| POST | `/user/login` | No | Log in a local user |
+| POST | `/user/google` | No | Authenticate with Google |
+| GET | `/user/profile` | Yes | Fetch the authenticated user |
+| GET | `/user/logout` | Yes | Log out and blacklist the token |
 
-### Chat Routes (`/api`)
+### Threads and chat (`/api`)
 
-| Method | Route | Auth | Description |
+| Method | Route | Authentication | Description |
 | --- | --- | --- | --- |
-| GET | `/api/thread` | ✅ | Fetch all user threads |
-| GET | `/api/thread/:threadId` | ✅ | Fetch messages in a thread |
-| DELETE | `/api/thread/:threadId` | ✅ | Delete a thread |
-| POST | `/api/chat` | ✅ | Send a user message and receive a streamed AI reply |
+| GET | `/api/thread` | Yes | List all user threads |
+| GET | `/api/thread/:threadId` | Yes | Fetch messages in a thread |
+| DELETE | `/api/thread/:threadId` | Yes | Delete a thread |
+| POST | `/api/chat` | Yes | Send a message and stream the AI reply |
 
-`POST /api/chat` returns a `text/event-stream` response. Each event is sent as
-`data: {"token":"..."}` while the model generates its reply. A successful
-completion ends with `data: {"done":true}`. If the AI provider fails after
-streaming starts, the stream contains an `error` event; the frontend displays
-a toast for rate-limit and empty-response errors.
+`POST /api/chat` returns `text/event-stream` events such as:
 
-The endpoint uses the last 20 messages in the thread as context. The system
-instruction asks the model to answer in English by default and to use Hindi
-only when explicitly requested.
+```text
+data: {"token":"Hello"}
+data: {"done":true}
+```
+
+The backend sends the most recent 10 messages as context. The AI helper also
+supports provider JSON fallback responses.
 
 ## Tests
 
-Run the backend inference request and streaming parser tests with:
+Run backend AI utility tests:
 
 ```bash
 cd Backend
-node --test utils/openai.test.js
+npm test
 ```
 
-**Known issue:** the streaming test currently expects `temperature: 1` and
-`max_tokens: 1500`, but `Backend/utils/openai.js` sends `temperature: 0.6` and
-`max_tokens: 800`. The test is stale and fails on that request-body assertion;
-update its expected values before treating this test command as passing.
+Build the frontend:
 
-## Docker
+```bash
+cd Frontend
+npm run build
+```
 
-The project includes Docker files for both the backend and frontend.
+Lint the frontend:
 
-### Build and run with Docker Compose
+```bash
+cd Frontend
+npm run lint
+```
+
+## Docker Compose
+
+Start the backend, frontend, and local MongoDB:
 
 ```bash
 docker-compose up --build
 ```
 
-This starts the backend, frontend, and MongoDB services together.
+The Compose configuration reads `GOOGLE_CLIENT_ID` and `OPENAI_API_KEY` from
+the shell environment. Export them before starting the stack:
+
+```bash
+export GOOGLE_CLIENT_ID=<your-google-client-id>
+export OPENAI_API_KEY=<your-nvidia-api-key>
+docker-compose up --build
+```
 
 ## Kubernetes
 
-The `k8s/` folder contains deployment manifests for:
+The `k8s/` directory contains deployments, services, ingress rules, and a
+secret template.
 
-- backend deployment
-- frontend deployment
-- ingress rules
-- secrets
-
-Example commands:
+Create or update a real secret from the example:
 
 ```bash
+cp k8s/secrets.example.yaml k8s/secrets.yaml
+```
+
+Replace placeholders in `k8s/secrets.yaml`, then apply the manifests:
+
+```bash
+kubectl apply -f k8s/secrets.yaml
 kubectl apply -f k8s/backend-deployment.yaml
 kubectl apply -f k8s/frontend-deployment.yaml
 kubectl apply -f k8s/ingress.yaml
 ```
 
+Add both Kubernetes secret keys for Google OAuth:
+
+- `google-client-id`
+- `VITE_GOOGLE_CLIENT_ID`
+
+Vite values are compiled during the frontend Docker image build. Runtime
+Kubernetes environment variables cannot change an already-built Vite bundle;
+pass `VITE_GOOGLE_CLIENT_ID` and `VITE_BASE_URL` as Docker build arguments in
+CI.
+
 ## CI/CD
 
-The GitHub Actions workflow located at `.github/workflows/deploy.yml` builds Docker images for both apps and pushes them to Docker Hub when changes are pushed to `main`.
+`.github/workflows/deploy.yml` builds and publishes both Docker images to Docker
+Hub on pushes to `main`.
 
-## Notes
+Required GitHub repository secrets:
 
-- The backend uses `serverless-http` and includes a Netlify setup in `Backend/netlify.toml`.
-- For Netlify deployments, configure `MONGODB_URI`, `JWT_SECRET`, `OPENAI_API_KEY`, and `CLIENT_URL` as site environment variables, then redeploy the site.
-- The frontend is configured with `VITE_BASE_URL`, not `VITE_API_URL`.
-- Production usage requires secure environment variables, a real MongoDB + AI provider setup, and deployment-level hardening checks.
-- The project is validated for local development and targeted backend correctness checks, but additional production validation is still recommended before live release.
+- `DOCKER_USERNAME`
+- `DOCKER_PASSWORD`
+- `GOOGLE_CLIENT_ID`
+
+The frontend workflow passes `VITE_GOOGLE_CLIENT_ID` as a Docker build argument.
+
+## Netlify
+
+The backend includes a Netlify serverless entry point.
+
+Configure these Netlify environment variables:
+
+- `MONGODB_URI`
+- `JWT_SECRET`
+- `OPENAI_API_KEY` or `NVIDIA_API_KEY`
+- `GOOGLE_CLIENT_ID`
+- `CLIENT_URL`
+
+The frontend requires `VITE_BASE_URL` and `VITE_GOOGLE_CLIENT_ID` at build time.
+
+## Security Notes
+
+- Rotate credentials if they have been exposed.
+- Use long, randomly generated JWT secrets.
+- Keep MongoDB, OpenAI, Google, and Docker credentials out of source control.
+- Restrict Google OAuth origins to known frontend domains.
+- Configure production CORS origins explicitly.
+- Use HTTPS and secure cookies for production deployments.
+- Review `k8s/secrets.yaml` before applying it and never commit it.
 
 ## License
 
-This project is open source and intended for learning, experimentation, and personal use.
+This project is open source and intended for learning, experimentation, and
+personal use.

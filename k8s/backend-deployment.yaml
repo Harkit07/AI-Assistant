@@ -29,11 +29,11 @@ spec:
                 secretKeyRef:
                   name: app-secrets
                   key: openai-api-key
-            - name: MONGO_URL
+            - name: GOOGLE_CLIENT_ID
               valueFrom:
                 secretKeyRef:
                   name: app-secrets
-                  key: mongo-url
+                  key: google-client-id
             - name: JWT_SECRET
               valueFrom:
                 secretKeyRef:

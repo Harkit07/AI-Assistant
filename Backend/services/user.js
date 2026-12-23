@@ -8,6 +8,7 @@ const createUser = async ({ name, email, password }) => {
     name,
     email,
     password,
+    authProvider: "local",
   });
 
   return user;

@@ -1,1 +1,79 @@
 @import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: #070a0f;
+  color: #e6edf7;
+  font-family: "Inter", "DM Sans", system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.font-serif-display {
+  font-family: "Instrument Serif", Georgia, serif;
+  letter-spacing: 0.2px;
+}
+
+.accent-glow {
+  box-shadow:
+    0 0 0 1px rgba(56, 189, 248, 0.55),
+    0 0 20px rgba(56, 189, 248, 0.18),
+    inset 0 0 12px rgba(56, 189, 248, 0.06);
+}
+
+@keyframes overlayIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.overlay-anim {
+  animation: overlayIn 0.22s ease forwards;
+}
+
+.modal-anim {
+  animation: modalIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

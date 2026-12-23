@@ -4,6 +4,8 @@ import { useAuth } from "./AuthContext";
 import { useChat } from "./ChatContext";
 import { v1 as uuidv1 } from "uuid";
 import axios from "axios";
+import RobotLogo from "./RobotLogo.jsx";
+import { toast } from "react-toastify";
 
 function Sidebar() {
   const { token, setToken } = useAuth();
@@ -15,6 +17,7 @@ function Sidebar() {
     setPrompt,
     setCurrThreadId,
     setPrevChats,
+    searchQuery,
   } = useChat();
 
   const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -103,15 +106,13 @@ function Sidebar() {
     }
   };
 
+  const q = (searchQuery || "").trim().toLowerCase();
+  const visibleThreads = allThreads.filter((t) =>
+    (t.title || "").toLowerCase().includes(q),
+  );
+
   return (
     <>
-      <style>{`
-        .sidebar-toggle { display: none; position: fixed; top: 12px; left: 12px; z-index: 200; background: #171717; border: 1px solid rgba(255,255,255,0.15); color: #b4b4b4; border-radius: 8px; width: 38px; height: 38px; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; }
-        .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 149; }
-        .sidebar-root { background: #171717; color: #b4b4b4; height: 100vh; width: 260px; display: flex; flex-direction: column; z-index: 150; border-right: 1px solid rgba(255,255,255,0.05); transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1); }
-        @media (max-width: 640px) { .sidebar-toggle { display: flex; } .sidebar-overlay.open { display: block; } .sidebar-root { position: fixed; top: 0; left: 0; transform: translateX(-100%); } .sidebar-root.open { transform: translateX(0); } }
-      `}</style>
-
       <button
         type="button"
         className="sidebar-toggle"
@@ -129,56 +130,104 @@ function Sidebar() {
         aria-label="Close sidebar menu overlay"
       />
 
-      <div className={`sidebar-root ${isMobileOpen ? "open" : ""}`}>
-        <button
-          type="button"
-          onClick={createNewChat}
-          className="m-3.5 p-3 flex items-center justify-between border border-white/10 rounded-lg bg-transparent text-white text-sm hover:bg-white/5 transition-colors cursor-pointer"
-        >
-          <div className="flex items-center gap-2.5">
-            <img
-              src="https://api.dicebear.com/7.x/bottts/svg?seed=user"
-              alt="Model Logo"
-              className="w-5 h-5 rounded-full object-cover"
-            />
-            <span className="font-medium text-white/80">New Chat</span>
-          </div>
-          <span className="text-xl">
-            <i className="fa-solid fa-pen-to-square" />
+      <aside className={`sidebar-root ${isMobileOpen ? "open" : ""}`}>
+        <div className="flex items-center gap-2 px-4 pt-4 pb-3">
+          <RobotLogo size={28} />
+          <span className="text-[15px] font-semibold tracking-tight text-white">
+            Assistant Layer
           </span>
-        </button>
-
-        <div className="sidebar-history history m-2.5 p-2.5 h-full overflow-y-auto">
-          {allThreads?.map((thread) => (
-            <div
-              key={thread.threadId}
-              onClick={() => changeThread(thread.threadId)}
-              role="button"
-              tabIndex={0}
-              aria-label={`Switch context window thread to ${thread.title}`}
-              className={`cursor-pointer py-2 px-3 mb-1.5 text-sm border border-transparent relative whitespace-nowrap overflow-hidden text-ellipsis flex items-center justify-between rounded-[10px] group transition-colors hover:bg-white/5
-                ${thread.threadId === currThreadId ? "bg-white/5 text-white" : "text-white/60"}`}
-            >
-              <span className="truncate pr-4">{thread.title}</span>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  deleteThread(thread.threadId);
-                }}
-                aria-label={`Delete chat thread ${thread.title}`}
-                className="opacity-0 group-hover:opacity-100 bg-transparent border-none text-white/40 hover:text-white transition-opacity cursor-pointer p-1"
-              >
-                <i className="fa-solid fa-trash text-xs" />
-              </button>
-            </div>
-          ))}
+          <span className="ml-1 text-[10px] font-medium text-white/50 border border-white/10 rounded-full px-1.5 py-[1px]">
+            v2.0
+          </span>
         </div>
 
-        <div className="p-2.5 m-2.5 text-sm text-center border-t border-white/5 text-white/30 select-none">
+        <div className="px-3">
+          <button
+            type="button"
+            onClick={createNewChat}
+            className="w-full h-10 rounded-lg accent-glow bg-[#0e1622] hover:bg-[#12203a] text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
+          >
+            <i className="fa-solid fa-plus text-[12px]" />
+            New Chat
+          </button>
+        </div>
+
+        <div className="px-4 pt-4 pb-1.5 text-xs font-medium text-white/35">
+          Recent Chats
+        </div>
+
+        <div className="history flex-1 min-h-0 overflow-y-auto px-2 pb-2">
+          {visibleThreads.length === 0 ? (
+            <p className="px-3 py-4 text-xs text-white/25 leading-relaxed">
+              {!token
+                ? "Log in to see your recent chats."
+                : allThreads.length === 0
+                  ? "No chats yet. Start a new chat!"
+                  : "No chats match your search."}
+            </p>
+          ) : (
+            visibleThreads.map((thread) => {
+              const active = thread.threadId === currThreadId;
+              return (
+                <div
+                  key={thread.threadId}
+                  onClick={() => changeThread(thread.threadId)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) =>
+                    e.key === "Enter" && changeThread(thread.threadId)
+                  }
+                  aria-label={`Switch context window thread to ${thread.title}`}
+                  className={`history-item group flex items-center gap-2.5 px-3 py-2 mb-1 rounded-lg cursor-pointer text-[13px] transition-colors ${
+                    active
+                      ? "bg-white/10 text-white"
+                      : "text-white/60 hover:bg-white/5 hover:text-white/90"
+                  }`}
+                >
+                  <span className="w-1 h-1 rounded-full bg-current opacity-50 shrink-0" />
+                  <span className="truncate flex-1">{thread.title}</span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      deleteThread(thread.threadId);
+                    }}
+                    aria-label={`Delete chat thread ${thread.title}`}
+                    className="delete-btn bg-transparent border-none text-white/40 hover:text-white cursor-pointer p-1"
+                  >
+                    <i className="fa-solid fa-trash text-[11px]" />
+                  </button>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <div className="p-3">
+          <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#0e141d] px-3 py-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="w-7 h-7 rounded-full bg-[#132033] border border-white/10 flex items-center justify-center overflow-hidden shrink-0">
+                <RobotLogo size={22} />
+              </span>
+              <span className="text-[13px] text-white/85 truncate">
+                User Account
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => toast.info("Settings are coming soon")}
+              aria-label="Settings"
+              className="text-white/40 hover:text-white/80 transition-colors bg-transparent border-none cursor-pointer"
+            >
+              <i className="fa-solid fa-gear text-sm" />
+            </button>
+          </div>
+        </div>
+
+        <div className="px-3 pb-3 text-center text-[11px] text-white/25 select-none">
           © 2026 Assistant Layer
         </div>
-      </div>
+      </aside>
     </>
   );
 }

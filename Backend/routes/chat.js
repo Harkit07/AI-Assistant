@@ -5,7 +5,7 @@ import { authUser } from "../middleware.js";
 
 const router = express.Router();
 
-//Get all threads
+// Get all threads
 router.get("/thread", authUser, async (req, res) => {
   try {
     const threads = await Thread.find({ userId: req.user._id }).sort({
@@ -66,11 +66,10 @@ router.post("/chat", authUser, async (req, res) => {
     let thread = await Thread.findOne({ threadId, userId: req.user._id });
 
     if (!thread) {
-      //create a new thread in Db
       thread = new Thread({
         threadId,
         userId: req.user._id,
-        title: message,
+        title: String(message).trim().slice(0, 60) || "New Chat",
         messages: [{ role: "user", content: message }],
       });
     } else {
@@ -80,6 +79,7 @@ router.post("/chat", authUser, async (req, res) => {
     const history = thread.messages
       .slice(-10)
       .map((m) => ({ role: m.role, content: m.content }));
+
     res.set({
       "Content-Type": "text/event-stream",
       "Cache-Control": "no-cache, no-transform",
@@ -91,6 +91,7 @@ router.post("/chat", authUser, async (req, res) => {
     const sendEvent = (event) => {
       res.write(`data: ${JSON.stringify(event)}\n\n`);
     };
+
     const assistantReply = await getOpenAIAPIResponse(history, (token) => {
       sendEvent({ token });
     });

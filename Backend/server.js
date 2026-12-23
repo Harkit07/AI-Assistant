@@ -24,6 +24,7 @@ const allowedOrigins = new Set(
 );
 
 app.use(express.json());
+
 app.use(
   cors({
     origin(origin, callback) {
@@ -39,26 +40,26 @@ app.use(
     allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
   }),
 );
-app.options("*", cors({
-  origin(origin, callback) {
-    if (!origin || allowedOrigins.has(origin)) {
-      callback(null, true);
-      return;
-    }
 
-    callback(new Error(`CORS policy: Origin ${origin} is not allowed.`));
-  },
-  credentials: true,
-}));
+app.options(
+  "*",
+  cors({
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.has(origin)) {
+        callback(null, true);
+        return;
+      }
+
+      callback(new Error(`CORS policy: Origin ${origin} is not allowed.`));
+    },
+    credentials: true,
+  }),
+);
+
 app.use(cookieParser());
 
 app.use("/api", chatRoutes);
 app.use("/user", userRoutes);
-
-app.listen(PORT, () => {
-  console.log(`server running on ${PORT}`);
-  connectDB();
-});
 
 const connectDB = async () => {
   try {
@@ -68,5 +69,20 @@ const connectDB = async () => {
     console.log("Failed to connect with Db", err);
   }
 };
+
+const isServerless = Boolean(
+  process.env.NETLIFY ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME ||
+    process.env.LAMBDA_TASK_ROOT,
+);
+
+if (isServerless) {
+  connectDB();
+} else {
+  app.listen(PORT, () => {
+    console.log(`server running on ${PORT}`);
+    connectDB();
+  });
+}
 
 export default app;

@@ -35,4 +35,5 @@ jobs:
           push: true
           build-args: |
             VITE_BASE_URL=http://ai-assistant.local
+            VITE_GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }}
           tags: ${{ secrets.DOCKER_USERNAME }}/ai-assistant-frontend:latest

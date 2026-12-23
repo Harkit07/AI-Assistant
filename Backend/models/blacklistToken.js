@@ -1,4 +1,4 @@
-import mongoose, { Schema } from "mongoose";
+import mongoose from "mongoose";
 
 const blacklistTokenSchema = new mongoose.Schema({
   token: {
@@ -9,7 +9,7 @@ const blacklistTokenSchema = new mongoose.Schema({
   createdAt: {
     type: Date,
     default: Date.now,
-    expires: 86400, //24 Hours in seconds
+    expires: 86400, // 24 hours in seconds
   },
 });
 

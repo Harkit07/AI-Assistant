@@ -1,5 +1,6 @@
 .hljs {
-  border-radius: 14px !important;
+  border-radius: 12px !important;
+  background: #0b111a !important;
 }
 
 pre {
@@ -7,14 +8,133 @@ pre {
 }
 
 .chat-transcript {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
 }
 
 .chat-transcript::-webkit-scrollbar {
-  display: none;
+  width: 5px;
 }
 
+.chat-transcript::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+
+/* Assistant markdown content */
+.assistant-message {
+  font-size: 0.875rem;
+  line-height: 1.7;
+  color: rgba(230, 237, 247, 0.92);
+  word-break: break-word;
+}
+
+.assistant-message p {
+  margin: 0.65rem 0;
+}
+
+.assistant-message p:first-child {
+  margin-top: 0;
+}
+
+.assistant-message p:last-child {
+  margin-bottom: 0;
+}
+
+.assistant-message h1,
+.assistant-message h2,
+.assistant-message h3,
+.assistant-message h4 {
+  color: #fff;
+  font-weight: 600;
+  margin: 0.9rem 0 0.45rem;
+  line-height: 1.35;
+}
+
+.assistant-message h1 {
+  font-size: 1.15rem;
+}
+
+.assistant-message h2 {
+  font-size: 1.05rem;
+}
+
+.assistant-message h3 {
+  font-size: 0.95rem;
+}
+
+.assistant-message code {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 0.08rem 0.35rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+}
+
+.assistant-message pre {
+  background: #0b111a;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  margin: 0.75rem 0;
+}
+
+.assistant-message pre code {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-size: 0.78rem;
+}
+
+.assistant-message ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+  margin: 0.6rem 0;
+}
+
+.assistant-message ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+  margin: 0.6rem 0;
+}
+
+.assistant-message li {
+  margin: 0.25rem 0;
+}
+
+.assistant-message a {
+  color: #7dd3fc;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.assistant-message blockquote {
+  border-left: 3px solid rgba(56, 189, 248, 0.5);
+  padding-left: 0.75rem;
+  color: rgba(255, 255, 255, 0.6);
+  margin: 0.6rem 0;
+}
+
+.assistant-message table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.75rem 0;
+  font-size: 0.8rem;
+}
+
+.assistant-message th,
+.assistant-message td {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0.4rem 0.6rem;
+  text-align: left;
+}
+
+.assistant-message th {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* Typing indicator */
 .typing-message::after {
   content: "";
   display: inline-block;
@@ -32,7 +152,8 @@ pre {
   gap: 0.6rem;
   min-height: 1.5rem;
   line-height: 1;
-  color: rgba(255, 255, 255, 0.75);
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 0.8rem;
 }
 
 .typing-bars {

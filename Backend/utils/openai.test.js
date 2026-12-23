@@ -1,4 +1,4 @@
-﻿import assert from "node:assert/strict";
+import assert from "node:assert/strict";
 import test from "node:test";
 import getOpenAIAPIResponse from "./openai.js";
 
@@ -23,15 +23,13 @@ test("streams completion tokens and returns the full reply", async () => {
     assert.equal(options.headers.Accept, "text/event-stream");
     assert.equal(options.headers["Content-Type"], "application/json");
     assert.deepEqual(JSON.parse(options.body), {
-      model: "openai/gpt-oss-20b",
+      model: "nvidia/nemotron-3.5-super-vl-120b-a12b",
       messages: requestMessages,
       temperature: 0.6,
       top_p: 0.7,
-      frequency_penalty: 0,
-      presence_penalty: 0,
       max_tokens: 800,
-      stream: true,
       reasoning_effort: "low",
+      stream: true,
     });
 
     return new Response(
@@ -103,10 +101,12 @@ test("supports a JSON completion response if the provider does not stream", asyn
 
 test("fails clearly when the provider API key is missing", async () => {
   const originalApiKey = process.env.OPENAI_API_KEY;
+  const originalNvidiaApiKey = process.env.NVIDIA_API_KEY;
   const originalFetch = globalThis.fetch;
   let fetchCalled = false;
 
   delete process.env.OPENAI_API_KEY;
+  delete process.env.NVIDIA_API_KEY;
   globalThis.fetch = async () => {
     fetchCalled = true;
     throw new Error("fetch should not be called without an API key");
@@ -115,13 +115,16 @@ test("fails clearly when the provider API key is missing", async () => {
   try {
     await assert.rejects(
       getOpenAIAPIResponse([]),
-      /OPENAI_API_KEY is not configured/,
+      /OPENAI_API_KEY or NVIDIA_API_KEY is not configured/,
     );
     assert.equal(fetchCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
     if (originalApiKey !== undefined) {
       process.env.OPENAI_API_KEY = originalApiKey;
+    }
+    if (originalNvidiaApiKey !== undefined) {
+      process.env.NVIDIA_API_KEY = originalNvidiaApiKey;
     }
   }
 });

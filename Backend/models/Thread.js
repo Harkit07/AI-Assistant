@@ -24,7 +24,7 @@ const ThreadSchema = new mongoose.Schema({
   },
   userId: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: "user", // matches your User model name
+    ref: "user",
     required: true,
   },
   title: {
